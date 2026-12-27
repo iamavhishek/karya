@@ -1,0 +1,105 @@
+include: package:flutter_lints/flutter.yaml
+
+# Strict on purpose: every rule below fails `flutter analyze`.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    inference_failure_on_function_return_type: error
+    inference_failure_on_untyped_parameter: error
+    inference_failure_on_collection_literal: error
+    inference_failure_on_instance_creation: error
+    strict_raw_type: error
+    prefer_const_constructors: error
+    prefer_const_constructors_in_immutables: error
+    prefer_const_declarations: error
+    prefer_const_literals_to_create_immutables: error
+    prefer_final_fields: error
+    prefer_final_locals: error
+    prefer_final_in_for_each: error
+    always_declare_return_types: error
+    type_annotate_public_apis: error
+    specify_nonobvious_local_variable_types: error
+    specify_nonobvious_property_types: error
+    prefer_typing_uninitialized_variables: error
+    avoid_dynamic_calls: error
+    avoid_annotating_with_dynamic: error
+    avoid_types_as_parameter_names: error
+    cast_nullable_to_non_nullable: error
+    null_check_on_nullable_type_parameter: error
+    unawaited_futures: error
+    discarded_futures: error
+    cancel_subscriptions: error
+    close_sinks: error
+    avoid_slow_async_io: error
+    avoid_print: error
+    avoid_void_async: error
+    only_throw_errors: error
+    throw_in_finally: error
+    use_build_context_synchronously: error
+    unnecessary_const: error
+    unnecessary_new: error
+    unnecessary_late: error
+    unnecessary_lambdas: error
+    unnecessary_breaks: error
+    annotate_overrides: error
+    directives_ordering: error
+    sized_box_for_whitespace: error
+    use_decorated_box: error
+    use_colored_box: error
+    avoid_unnecessary_containers: error
+    sort_child_properties_last: error
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_const_constructors_in_immutables: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_final_in_for_each: true
+    always_declare_return_types: true
+    type_annotate_public_apis: true
+    specify_nonobvious_local_variable_types: true
+    specify_nonobvious_property_types: true
+    prefer_typing_uninitialized_variables: true
+    avoid_dynamic_calls: true
+    avoid_annotating_with_dynamic: true
+    avoid_types_as_parameter_names: true
+    cast_nullable_to_non_nullable: true
+    null_check_on_nullable_type_parameter: true
+    unawaited_futures: true
+    discarded_futures: true
+    cancel_subscriptions: true
+    close_sinks: true
+    avoid_slow_async_io: true
+    avoid_print: true
+    avoid_void_async: true
+    only_throw_errors: true
+    throw_in_finally: true
+    use_build_context_synchronously: true
+    unnecessary_const: true
+    unnecessary_new: true
+    unnecessary_late: true
+    unnecessary_lambdas: true
+    unnecessary_breaks: true
+    annotate_overrides: true
+    directives_ordering: true
+    sized_box_for_whitespace: true
+    use_decorated_box: true
+    use_colored_box: true
+    avoid_unnecessary_containers: true
+    sort_child_properties_last: true
