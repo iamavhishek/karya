@@ -83,8 +83,8 @@ class LocalNotificationService implements NotificationService {
         macOS: darwin,
         linux: LinuxInitializationSettings(defaultActionName: 'Open'),
         windows: WindowsInitializationSettings(
-          appName: 'Task Manager',
-          appUserModelId: 'TaskManager.TaskManager.Desktop',
+          appName: 'Karya',
+          appUserModelId: 'np.com.abhishekd.karya',
           guid: '6f0c2f0e-51b5-4c0e-9a35-5b0f4f3f8a27',
         ),
       ),

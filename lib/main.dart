@@ -80,7 +80,7 @@ class _AppState extends State<_App> {
   ) => BlocSelector<SettingsBloc, SettingsState, ThemePreference>(
     selector: (s) => s.theme,
     builder: (context, theme) => MaterialApp.router(
-      title: 'Task Manager',
+      title: 'Karya',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

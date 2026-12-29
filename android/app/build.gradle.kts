@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.task_manager"
+    namespace = "np.com.abhishekd.karya"
     // flutter_local_notifications needs 37; go back to
     // flutter.compileSdkVersion once that is 37 or higher.
     compileSdk = 37
@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.task_manager"
+        applicationId = "np.com.abhishekd.karya"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

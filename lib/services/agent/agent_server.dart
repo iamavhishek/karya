@@ -262,7 +262,7 @@ class AgentServer {
   static const Json _capabilities = {'tools': <String, dynamic>{}};
   static const Json _info = {
     'name': 'task-manager',
-    'title': 'Task Manager',
+    'title': 'Karya',
     'version': '1.0.0',
   };
 

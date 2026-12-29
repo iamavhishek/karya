@@ -16,7 +16,7 @@ class BackupBloc extends Bloc<BackupEvent, BackupState> {
       (e, emit) => _run(e, emit, () async {
         final String day = DateTime.now().toIso8601String().substring(0, 10);
         final bool saved = await _files.saveText(
-          'task-manager-$day.json',
+          'karya-$day.json',
           await _repo.export(),
         );
         return saved ? 1 : null;

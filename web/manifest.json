@@ -1,6 +1,6 @@
 {
-    "name": "Task Manager",
-    "short_name": "Tasks",
+    "name": "Karya",
+    "short_name": "Karya",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#1D5FD1",

@@ -1,4 +1,4 @@
-package com.example.task_manager
+package np.com.abhishekd.karya
 
 import io.flutter.embedding.android.FlutterActivity
 

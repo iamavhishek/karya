@@ -1,8 +1,12 @@
-# Task Manager
+# Karya (WIP)
+
+> **Work in progress.** Karya is still being built: features and stored data can
+> change, and there is no release yet. Export a backup before you update.
 
 A Jira-style task manager with one board per project. Built with Flutter,
 desktop first; also runs on the web, Android and iOS. Everything is stored on
-the device: there is no account and no sync.
+the device: there is no account and no sync. *Karya* (कार्य) is Nepali for
+"task" or "work".
 
 ![Board of a project in the dark theme](docs/screenshots/board.png)
 
@@ -114,8 +118,8 @@ newer version with Dart 3.14.3 or later. `flutter doctor` tells you what is
 missing for each platform.
 
 ```sh
-git clone https://github.com/iamavhishek/task_manager.git
-cd task_manager
+git clone https://github.com/iamavhishek/karya.git
+cd karya
 flutter pub get
 flutter run -d macos      # or windows, linux, chrome, or a device ID
 ```
@@ -139,7 +143,7 @@ flutter test
 
 | Platform | You need | Command | Result |
 | --- | --- | --- | --- |
-| macOS 12+ | Mac with Xcode | `flutter build macos --release` | `build/macos/Build/Products/Release/task_manager.app` |
+| macOS 12+ | Mac with Xcode | `flutter build macos --release` | `build/macos/Build/Products/Release/Karya.app` |
 | Windows | Windows, Visual Studio with "Desktop development with C++" | `flutter build windows --release` | `build/windows/x64/runner/Release/` |
 | Linux | Linux, `clang cmake ninja-build pkg-config libgtk-3-dev` | `flutter build linux --release` | `build/linux/x64/release/bundle/` |
 | Web | – | `flutter build web --release` | `build/web/` |
@@ -173,10 +177,9 @@ with `index.html`, because addresses have no `#`. For a subfolder, build with
 `--base-href /folder/`. The host must send `.wasm` files as `application/wasm`.
 To try a build on your computer, use `flutter run -d chrome --release`.
 
-**Before publishing**, change the app ID `com.example.*` in
-`android/app/build.gradle.kts`, `ios/Runner.xcodeproj`,
-`macos/Runner/Configs/AppInfo.xcconfig` and `linux/CMakeLists.txt`. The version
-is in `pubspec.yaml`.
+The app ID is `np.com.abhishekd.karya` on every platform. The Dart package
+and the database file are still called `task_manager`. The version is in
+`pubspec.yaml`.
 
 ## Structure
 
@@ -226,3 +229,8 @@ Real limits need a backend that knows who is signed in.
   and `drift` versions in `pubspec.lock`. Replace both when upgrading.
 - Web: with a screen reader active, the rich text editor does not accept
   typing (a flutter_quill limitation).
+
+## License
+
+[MIT](LICENSE). The Poppins font in `assets/fonts` has its own license, the SIL
+Open Font License.

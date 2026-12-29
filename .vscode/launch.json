@@ -6,18 +6,18 @@
     "configurations": [
     
         {
-            "name": "task_manager",
+            "name": "karya",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "task_manager (profile mode)",
+            "name": "karya (profile mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "task_manager (release mode)",
+            "name": "karya (release mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

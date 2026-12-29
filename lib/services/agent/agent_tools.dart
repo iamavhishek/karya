@@ -60,7 +60,7 @@ class AgentTools {
 
   /// How to work with this app, for the agent.
   static const String instructions =
-      'Task Manager holds projects with tasks on a board. You can do what the '
+      'Karya holds projects with tasks on a board. You can do what the '
       'user can do in the app: read, create, edit, move and delete. Changes '
       'happen at once and the user sees your name next to them. Do what the '
       'user asked for and no more. Delete, archive, merge, or manage people '

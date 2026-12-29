@@ -9,7 +9,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     self.contentMinSize = NSSize(width: 380, height: 600)
-    self.title = "Task Manager"
+    self.title = "Karya"
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
