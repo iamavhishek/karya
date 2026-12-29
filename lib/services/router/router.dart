@@ -2,10 +2,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:task_manager/blocs/settings/settings_bloc.dart';
 import 'package:task_manager/screens/backlog/backlog_screen.dart';
 import 'package:task_manager/screens/board/board_screen.dart';
 import 'package:task_manager/screens/home/home_screen.dart';
 import 'package:task_manager/screens/list/list_screen.dart';
+import 'package:task_manager/screens/onboarding/onboarding_screen.dart';
 import 'package:task_manager/screens/project_settings/project_settings_screen.dart';
 import 'package:task_manager/screens/proposals/proposals_screen.dart';
 import 'package:task_manager/screens/search/search_screen.dart';
@@ -17,8 +19,9 @@ import 'package:task_manager/services/router/router_path.dart';
 import 'package:task_manager/utils/edit_guard.dart';
 import 'package:task_manager/widgets/empty_state.dart';
 
-/// Builds the app router. Create once, not in `build`.
-GoRouter createRouter() {
+/// Builds the app router. Create once, not in `build`. Leads to the first
+/// steps until [settings] say that they are done.
+GoRouter createRouter(SettingsBloc settings) {
   GoRoute page(String path, Widget child) => GoRoute(
     path: path,
     pageBuilder: (_, state) =>
@@ -39,6 +42,11 @@ GoRouter createRouter() {
   ];
   return GoRouter(
     initialLocation: RoutePath.start,
+    redirect: (_, state) {
+      final bool isNew = settings.state.isNew;
+      if (isNew == (state.uri.path == RoutePath.welcome)) return null;
+      return isNew ? RoutePath.welcome : RoutePath.start;
+    },
     errorBuilder: (context, state) => Scaffold(
       body: EmptyState(
         icon: Icons.explore_off_outlined,
@@ -50,6 +58,7 @@ GoRouter createRouter() {
       ),
     ),
     routes: [
+      page(RoutePath.welcome, const OnboardingScreen()),
       GoRoute(
         path: '/projects/:projectId/tasks/:taskId',
         redirect: (_, state) =>
@@ -57,8 +66,10 @@ GoRouter createRouter() {
             '?task=${state.pathParameters['taskId']}',
       ),
       ShellRoute(
-        builder: (_, state, child) =>
-            ShellScreen(location: RouteLocation(state.uri), child: child),
+        pageBuilder: (_, state, child) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: ShellScreen(location: RouteLocation(state.uri), child: child),
+        ),
         routes: [
           GoRoute(
             path: RoutePath.start,

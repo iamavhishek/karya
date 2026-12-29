@@ -38,6 +38,11 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
         ),
       );
 
+  /// Remembers that the first steps are done.
+  Future<void> setOnboarded() =>
+      update(appSettings)
+          .write(const AppSettingsCompanion(onboarded: Value(true)));
+
   /// Saves the last opened project; null clears it.
   Future<void> setLastProject(int? projectId) => transaction(() async {
     if (projectId != null) {

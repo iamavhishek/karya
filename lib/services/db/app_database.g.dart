@@ -6584,6 +6584,21 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _onboardedMeta = const VerificationMeta(
+    'onboarded',
+  );
+  @override
+  late final GeneratedColumn<bool> onboarded = GeneratedColumn<bool>(
+    'onboarded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("onboarded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _currentMemberIdMeta = const VerificationMeta(
     'currentMemberId',
   );
@@ -6605,6 +6620,7 @@ class $AppSettingsTable extends AppSettings
     lastProjectId,
     agentAccess,
     agentToken,
+    onboarded,
     currentMemberId,
   ];
   @override
@@ -6644,6 +6660,12 @@ class $AppSettingsTable extends AppSettings
       context.handle(
         _agentTokenMeta,
         agentToken.isAcceptableOrUnknown(data['agent_token']!, _agentTokenMeta),
+      );
+    }
+    if (data.containsKey('onboarded')) {
+      context.handle(
+        _onboardedMeta,
+        onboarded.isAcceptableOrUnknown(data['onboarded']!, _onboardedMeta),
       );
     }
     if (data.containsKey('current_member_id')) {
@@ -6686,6 +6708,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}agent_token'],
       ),
+      onboarded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}onboarded'],
+      )!,
       currentMemberId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}current_member_id'],
@@ -6711,6 +6737,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
   final bool agentAccess;
   final String? agentToken;
 
+  /// Whether the first steps were finished or skipped.
+  final bool onboarded;
+
   /// The person who uses the app on this device.
   final int? currentMemberId;
   const SettingsRow({
@@ -6719,6 +6748,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     this.lastProjectId,
     required this.agentAccess,
     this.agentToken,
+    required this.onboarded,
     this.currentMemberId,
   });
   @override
@@ -6737,6 +6767,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     if (!nullToAbsent || agentToken != null) {
       map['agent_token'] = Variable<String>(agentToken);
     }
+    map['onboarded'] = Variable<bool>(onboarded);
     if (!nullToAbsent || currentMemberId != null) {
       map['current_member_id'] = Variable<int>(currentMemberId);
     }
@@ -6754,6 +6785,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       agentToken: agentToken == null && nullToAbsent
           ? const Value.absent()
           : Value(agentToken),
+      onboarded: Value(onboarded),
       currentMemberId: currentMemberId == null && nullToAbsent
           ? const Value.absent()
           : Value(currentMemberId),
@@ -6773,6 +6805,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       lastProjectId: serializer.fromJson<int?>(json['lastProjectId']),
       agentAccess: serializer.fromJson<bool>(json['agentAccess']),
       agentToken: serializer.fromJson<String?>(json['agentToken']),
+      onboarded: serializer.fromJson<bool>(json['onboarded']),
       currentMemberId: serializer.fromJson<int?>(json['currentMemberId']),
     );
   }
@@ -6787,6 +6820,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'lastProjectId': serializer.toJson<int?>(lastProjectId),
       'agentAccess': serializer.toJson<bool>(agentAccess),
       'agentToken': serializer.toJson<String?>(agentToken),
+      'onboarded': serializer.toJson<bool>(onboarded),
       'currentMemberId': serializer.toJson<int?>(currentMemberId),
     };
   }
@@ -6797,6 +6831,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     Value<int?> lastProjectId = const Value.absent(),
     bool? agentAccess,
     Value<String?> agentToken = const Value.absent(),
+    bool? onboarded,
     Value<int?> currentMemberId = const Value.absent(),
   }) => SettingsRow(
     id: id ?? this.id,
@@ -6806,6 +6841,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
         : this.lastProjectId,
     agentAccess: agentAccess ?? this.agentAccess,
     agentToken: agentToken.present ? agentToken.value : this.agentToken,
+    onboarded: onboarded ?? this.onboarded,
     currentMemberId: currentMemberId.present
         ? currentMemberId.value
         : this.currentMemberId,
@@ -6825,6 +6861,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       agentToken: data.agentToken.present
           ? data.agentToken.value
           : this.agentToken,
+      onboarded: data.onboarded.present ? data.onboarded.value : this.onboarded,
       currentMemberId: data.currentMemberId.present
           ? data.currentMemberId.value
           : this.currentMemberId,
@@ -6839,6 +6876,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('lastProjectId: $lastProjectId, ')
           ..write('agentAccess: $agentAccess, ')
           ..write('agentToken: $agentToken, ')
+          ..write('onboarded: $onboarded, ')
           ..write('currentMemberId: $currentMemberId')
           ..write(')'))
         .toString();
@@ -6851,6 +6889,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     lastProjectId,
     agentAccess,
     agentToken,
+    onboarded,
     currentMemberId,
   );
   @override
@@ -6862,6 +6901,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.lastProjectId == this.lastProjectId &&
           other.agentAccess == this.agentAccess &&
           other.agentToken == this.agentToken &&
+          other.onboarded == this.onboarded &&
           other.currentMemberId == this.currentMemberId);
 }
 
@@ -6871,6 +6911,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
   final Value<int?> lastProjectId;
   final Value<bool> agentAccess;
   final Value<String?> agentToken;
+  final Value<bool> onboarded;
   final Value<int?> currentMemberId;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
@@ -6878,6 +6919,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.lastProjectId = const Value.absent(),
     this.agentAccess = const Value.absent(),
     this.agentToken = const Value.absent(),
+    this.onboarded = const Value.absent(),
     this.currentMemberId = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -6886,6 +6928,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.lastProjectId = const Value.absent(),
     this.agentAccess = const Value.absent(),
     this.agentToken = const Value.absent(),
+    this.onboarded = const Value.absent(),
     this.currentMemberId = const Value.absent(),
   });
   static Insertable<SettingsRow> custom({
@@ -6894,6 +6937,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     Expression<int>? lastProjectId,
     Expression<bool>? agentAccess,
     Expression<String>? agentToken,
+    Expression<bool>? onboarded,
     Expression<int>? currentMemberId,
   }) {
     return RawValuesInsertable({
@@ -6902,6 +6946,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
       if (lastProjectId != null) 'last_project_id': lastProjectId,
       if (agentAccess != null) 'agent_access': agentAccess,
       if (agentToken != null) 'agent_token': agentToken,
+      if (onboarded != null) 'onboarded': onboarded,
       if (currentMemberId != null) 'current_member_id': currentMemberId,
     });
   }
@@ -6912,6 +6957,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     Value<int?>? lastProjectId,
     Value<bool>? agentAccess,
     Value<String?>? agentToken,
+    Value<bool>? onboarded,
     Value<int?>? currentMemberId,
   }) {
     return AppSettingsCompanion(
@@ -6920,6 +6966,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
       lastProjectId: lastProjectId ?? this.lastProjectId,
       agentAccess: agentAccess ?? this.agentAccess,
       agentToken: agentToken ?? this.agentToken,
+      onboarded: onboarded ?? this.onboarded,
       currentMemberId: currentMemberId ?? this.currentMemberId,
     );
   }
@@ -6946,6 +6993,9 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     if (agentToken.present) {
       map['agent_token'] = Variable<String>(agentToken.value);
     }
+    if (onboarded.present) {
+      map['onboarded'] = Variable<bool>(onboarded.value);
+    }
     if (currentMemberId.present) {
       map['current_member_id'] = Variable<int>(currentMemberId.value);
     }
@@ -6960,6 +7010,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
           ..write('lastProjectId: $lastProjectId, ')
           ..write('agentAccess: $agentAccess, ')
           ..write('agentToken: $agentToken, ')
+          ..write('onboarded: $onboarded, ')
           ..write('currentMemberId: $currentMemberId')
           ..write(')'))
         .toString();

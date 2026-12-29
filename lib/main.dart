@@ -18,6 +18,7 @@ import 'package:task_manager/services/notification/notification_service.dart';
 import 'package:task_manager/services/router/router.dart';
 import 'package:task_manager/services/router/router_path.dart';
 import 'package:task_manager/utils/breakpoints.dart';
+import 'package:task_manager/utils/theme/app_colors.dart';
 import 'package:task_manager/utils/theme/app_theme.dart';
 
 Future<void> main() async {
@@ -45,7 +46,7 @@ class _App extends StatefulWidget {
 }
 
 class _AppState extends State<_App> {
-  final GoRouter _router = createRouter();
+  late final GoRouter _router = createRouter(context.read<SettingsBloc>());
   late final StreamSubscription<TaskRef> _opened;
   late final StreamSubscription<void> _proposed;
   late final StreamSubscription<void> _changed;
@@ -75,32 +76,44 @@ class _AppState extends State<_App> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocSelector<SettingsBloc, SettingsState, ThemePreference>(
-    selector: (s) => s.theme,
-    builder: (context, theme) => MaterialApp.router(
-      title: 'Karya',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: AppTheme.modeOf(theme),
-      localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
-      supportedLocales: const [Locale('en')],
-      routerConfig: _router,
-      // Messages stay compact on wide windows.
-      builder: (context, child) {
-        final ThemeData theme = Theme.of(context);
-        final WindowSize wide = WindowSize.of(MediaQuery.sizeOf(context).width);
-        return Theme(
-          data: theme.copyWith(
-            snackBarTheme: theme.snackBarTheme.copyWith(
-              width: wide == WindowSize.compact ? null : 440,
+  Widget build(BuildContext context) {
+    // The settings decide the theme and the first page. They are there after
+    // a moment; showing something else until then would flash.
+    if (!context.select((SettingsBloc b) => b.state.ready)) {
+      return ColoredBox(
+        color: MediaQuery.platformBrightnessOf(context) == Brightness.dark
+            ? AppColors.dark.background
+            : AppColors.light.background,
+      );
+    }
+    return BlocSelector<SettingsBloc, SettingsState, ThemePreference>(
+      selector: (s) => s.theme,
+      builder: (context, theme) => MaterialApp.router(
+        title: 'Karya',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: AppTheme.modeOf(theme),
+        localizationsDelegates:
+            FlutterQuillLocalizations.localizationsDelegates,
+        supportedLocales: const [Locale('en')],
+        routerConfig: _router,
+        // Messages stay compact on wide windows.
+        builder: (context, child) {
+          final ThemeData theme = Theme.of(context);
+          final WindowSize wide = WindowSize.of(
+            MediaQuery.sizeOf(context).width,
+          );
+          return Theme(
+            data: theme.copyWith(
+              snackBarTheme: theme.snackBarTheme.copyWith(
+                width: wide == WindowSize.compact ? null : 440,
+              ),
             ),
-          ),
-          child: child!,
-        );
-      },
-    ),
-  );
+            child: child!,
+          );
+        },
+      ),
+    );
+  }
 }

@@ -14,6 +14,7 @@ _Settings _$SettingsFromJson(Map<String, dynamic> json) => _Settings(
   lastProjectId: (json['lastProjectId'] as num?)?.toInt(),
   agentAccess: json['agentAccess'] as bool? ?? false,
   agentToken: json['agentToken'] as String?,
+  onboarded: json['onboarded'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
@@ -22,6 +23,7 @@ Map<String, dynamic> _$SettingsToJson(_Settings instance) => <String, dynamic>{
   'lastProjectId': instance.lastProjectId,
   'agentAccess': instance.agentAccess,
   'agentToken': instance.agentToken,
+  'onboarded': instance.onboarded,
 };
 
 const _$ThemePreferenceEnumMap = {

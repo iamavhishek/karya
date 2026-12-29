@@ -37,6 +37,7 @@ enum AppSection {
 /// view, so the view behind it stays in place at every window size.
 abstract final class RoutePath {
   static const String start = '/';
+  static const String welcome = '/welcome';
   static const String projects = '/projects';
   static const String search = '/search';
   static const String settings = '/settings';

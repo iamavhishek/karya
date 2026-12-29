@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:task_manager/models/checklist_item/checklist_item.dart';
 import 'package:task_manager/models/enums/enums.dart';
 import 'package:task_manager/models/proposal/proposal.dart';
+import 'package:task_manager/models/settings/settings.dart';
 import 'package:task_manager/models/task/task.dart';
 import 'package:task_manager/models/task/task_draft.dart';
 import 'package:task_manager/repositories/backup/backup_repo_impl.dart';
@@ -476,7 +477,7 @@ void main() {
     });
   });
 
-  for (final version in [1, 2]) {
+  for (final version in [1, 2, 3]) {
     test('a database of version $version is upgraded with its data', () async {
       final file = File(
         '${Directory.systemTemp.createTempSync('tm').path}/old.sqlite',
@@ -496,17 +497,20 @@ void main() {
       // Back to what the old version looked like.
       for (final String sql in [
         'PRAGMA foreign_keys = OFF',
-        'DROP TABLE project_members',
+        'ALTER TABLE app_settings DROP COLUMN onboarded',
+        if (version < 3) 'DROP TABLE project_members',
         for (final (table, column) in [
-          ('members', 'email'),
-          ('members', 'job_title'),
-          ('members', 'active'),
-          ('labels', 'description'),
-          ('tasks', 'reporter_id'),
-          ('comments', 'author_id'),
-          ('comments', 'agent'),
-          ('activity_entries', 'member_id'),
-          ('app_settings', 'current_member_id'),
+          if (version < 3) ...[
+            ('members', 'email'),
+            ('members', 'job_title'),
+            ('members', 'active'),
+            ('labels', 'description'),
+            ('tasks', 'reporter_id'),
+            ('comments', 'author_id'),
+            ('comments', 'agent'),
+            ('activity_entries', 'member_id'),
+            ('app_settings', 'current_member_id'),
+          ],
         ])
           'ALTER TABLE $table DROP COLUMN $column',
         if (version == 1) ...[
@@ -530,7 +534,10 @@ void main() {
       expect(await repo2.getActivity(task.id), hasLength(1));
       expect((await repo2.getComments(task.id)).single.bodyText, 'hi');
       await repo2.addChecklistItem(task.id, 'works');
-      expect((await upgraded.settingsDao.get()).agentAccess, isFalse);
+      final Settings settings = await upgraded.settingsDao.get();
+      expect(settings.agentAccess, isFalse);
+      // Not new here, so no first steps.
+      expect(settings.onboarded, isTrue);
       // Whoever could get tasks before still can.
       final people = MemberRepoImpl(upgraded);
       expect(

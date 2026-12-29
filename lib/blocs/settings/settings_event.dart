@@ -21,6 +21,11 @@ final class SettingsLastProjectChanged extends SettingsEvent {
   List<Object?> get props => [projectId];
 }
 
+/// The first steps were finished or skipped.
+final class SettingsOnboarded extends SettingsEvent {
+  const SettingsOnboarded();
+}
+
 final class SettingsThemeChanged extends SettingsEvent {
   const SettingsThemeChanged(this.theme);
   final ThemePreference theme;

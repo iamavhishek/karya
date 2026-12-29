@@ -19,6 +19,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<SettingsLastProjectChanged>(
       (e, emit) => _run(emit, () => _repo.setLastProject(e.projectId)),
     );
+    on<SettingsOnboarded>((e, emit) => _run(emit, _repo.setOnboarded));
     on<SettingsAgentAccessChanged>(
       (e, emit) => _run(emit, () async {
         final String? token = e.renew ? null : state.settings?.agentToken;
@@ -42,6 +43,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       emit(SettingsState(settings: await _repo.get()));
     } catch (error, stack) {
       addError(error, stack);
+      emit(SettingsState(settings: state.settings, failed: true));
     }
   }
 }

@@ -17,6 +17,8 @@ the device: there is no account and no sync. *Karya* (कार्य) is Nepali
 
 ## Features
 
+- First steps on a new device: your profile, the theme and a first project, or
+  a backup to continue with
 - Home page with due tasks, recent work and all projects; with more than eight
   they become small tiles with a search, and the sidebar lists the recent ones
 - Summary per project, with what open tasks still lack (assignee, due date,
@@ -219,7 +221,7 @@ Real limits need a backend that knows who is signed in.
 
 ## Good to know
 
-- The database is at version 3. Older databases are upgraded when the app
+- The database is at version 4. Older databases are upgraded when the app
   opens, and older backups can still be imported.
 - Undo with Cmd/Ctrl+Z covers task changes since the app was started, not
   comments, columns, sprints or settings.

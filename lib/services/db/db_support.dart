@@ -143,6 +143,7 @@ Settings settingsFromRow(SettingsRow r) => Settings(
   lastProjectId: r.lastProjectId,
   agentAccess: r.agentAccess,
   agentToken: r.agentToken,
+  onboarded: r.onboarded,
 );
 
 // ------------------------------------------------------- display strings

@@ -285,6 +285,9 @@ class AppSettings extends Table {
   BoolColumn get agentAccess => boolean().withDefault(const Constant(false))();
   TextColumn get agentToken => text().nullable()();
 
+  /// Whether the first steps were finished or skipped.
+  BoolColumn get onboarded => boolean().withDefault(const Constant(false))();
+
   /// The person who uses the app on this device.
   IntColumn get currentMemberId => integer().nullable().references(
     Members,

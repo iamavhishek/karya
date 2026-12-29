@@ -21,5 +21,8 @@ class SettingsRepoImpl implements SettingsRepo {
       _dao.setAgentAccess(enabled: enabled, token: token);
 
   @override
+  Future<void> setOnboarded() => _dao.setOnboarded();
+
+  @override
   Future<void> setLastProject(int? projectId) => _dao.setLastProject(projectId);
 }

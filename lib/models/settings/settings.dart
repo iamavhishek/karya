@@ -18,6 +18,9 @@ abstract class Settings with _$Settings {
 
     /// Secret an agent must send; made when access is first turned on.
     String? agentToken,
+
+    /// Whether the first steps were finished or skipped.
+    @Default(false) bool onboarded,
   }) = _Settings;
 
   factory Settings.fromJson(Map<String, dynamic> json) =>

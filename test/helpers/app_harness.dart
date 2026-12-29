@@ -94,12 +94,15 @@ class Harness {
   );
 
   /// Starts on the board of the last made [project], or on the home page
-  /// when there is none or with [home].
+  /// when there is none or with [home]. The first steps only show on a
+  /// [firstRun].
   Future<void> start({
     Size size = desktop,
     double textScale = 1,
     bool home = false,
+    bool firstRun = false,
   }) async {
+    if (!firstRun) await settings.setOnboarded();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;

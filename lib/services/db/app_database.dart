@@ -64,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// The person who uses the app; new tasks, comments and history are
   /// theirs. Kept here because every write needs it.
@@ -109,6 +109,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(activityEntries, activityEntries.memberId);
         await m.addColumn(appSettings, appSettings.currentMemberId);
         await grantAccessToAll();
+      }
+      if (from < 4) {
+        await m.addColumn(appSettings, appSettings.onboarded);
+        // Who already works with the app needs no first steps.
+        await customStatement(
+          'UPDATE app_settings SET onboarded = 1 WHERE '
+          'EXISTS (SELECT 1 FROM projects) OR EXISTS (SELECT 1 FROM members)',
+        );
       }
     },
     beforeOpen: (_) async {
