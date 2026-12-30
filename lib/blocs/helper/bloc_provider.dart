@@ -4,6 +4,7 @@ import 'package:nested/nested.dart';
 import 'package:task_manager/blocs/agent/agent_bloc.dart';
 import 'package:task_manager/blocs/backup/backup_bloc.dart';
 import 'package:task_manager/blocs/member/member_bloc.dart';
+import 'package:task_manager/blocs/pane/pane_bloc.dart';
 import 'package:task_manager/blocs/project/project_bloc.dart';
 import 'package:task_manager/blocs/proposal/proposal_bloc.dart';
 import 'package:task_manager/blocs/search/search_bloc.dart';
@@ -25,6 +26,7 @@ List<SingleChildWidget> blocProvider() => [
   BlocProvider<MemberBloc>(
     create: (c) => MemberBloc(repo: c.read())..add(const MemberRefreshed()),
   ),
+  BlocProvider<PaneBloc>(create: (_) => PaneBloc()),
   BlocProvider<TaskBloc>(create: (c) => TaskBloc(repo: c.read())),
   BlocProvider<SprintBloc>(create: (c) => SprintBloc(repo: c.read())),
   BlocProvider<ProposalBloc>(

@@ -7,6 +7,7 @@ import 'package:flutter_quill/flutter_quill.dart' show QuillEditor;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:task_manager/blocs/pane/pane_bloc.dart';
 import 'package:task_manager/blocs/project/project_bloc.dart';
 import 'package:task_manager/blocs/proposal/proposal_bloc.dart';
 import 'package:task_manager/blocs/sprint/sprint_bloc.dart';
@@ -14,17 +15,20 @@ import 'package:task_manager/blocs/task/task_bloc.dart';
 import 'package:task_manager/models/proposal/proposal.dart';
 import 'package:task_manager/screens/shell/widgets/shell_nav.dart';
 import 'package:task_manager/screens/shell/widgets/shortcuts_dialog.dart';
+import 'package:task_manager/screens/shell/widgets/sidebar_edge.dart';
 import 'package:task_manager/screens/shell/widgets/top_bar.dart';
 import 'package:task_manager/screens/task_detail/task_detail_screen.dart';
 import 'package:task_manager/services/router/router.dart';
 import 'package:task_manager/services/router/router_path.dart';
 import 'package:task_manager/utils/breakpoints.dart';
 import 'package:task_manager/utils/formats.dart';
+import 'package:task_manager/utils/pane_size.dart';
 import 'package:task_manager/utils/theme/app_colors.dart';
 import 'package:task_manager/widgets/create_task_dialog.dart';
 import 'package:task_manager/widgets/empty_state.dart';
 import 'package:task_manager/widgets/loading_view.dart';
 import 'package:task_manager/widgets/motion.dart';
+import 'package:task_manager/widgets/resize_handle.dart';
 import 'package:task_manager/widgets/undo_message.dart';
 
 /// Frame around every page: navigation, top bar, the open task and
@@ -85,6 +89,31 @@ class _ShellScreenState extends State<ShellScreen>
     _slide.dispose();
     super.dispose();
   }
+
+  /// Follows a drag of the sidebar's edge in a window of width [room].
+  /// Dragged far below the smallest width it collapses, and dragged out again
+  /// it opens.
+  void _resizeSidebar(double asked, double room) {
+    const double normal = ShellSidebar.normalWidth;
+    final double least = PaneSize.sidebar.limit(0, room: room, normal: normal);
+    final bool open = asked > (ShellSidebar.railWidth + least) / 2;
+    if (open != _sidebarOpen) setState(() => _sidebarOpen = open);
+    if (open) _resize(PaneSize.sidebar, asked, room: room, normal: normal);
+  }
+
+  void _resize(
+    PaneSize pane,
+    double asked, {
+    required double room,
+    required double normal,
+  }) => context.read<PaneBloc>().add(
+    PanesResized({
+      pane.key(): pane.limit(asked, room: room, normal: normal) / room,
+    }),
+  );
+
+  void _resetSize(PaneSize pane) =>
+      context.read<PaneBloc>().add(PanesReset({pane.key()}));
 
   void _showTask(int? id) {
     _slide.duration = motion(context) * 1.4;
@@ -194,103 +223,159 @@ class _ShellScreenState extends State<ShellScreen>
       BlocListener<ProposalBloc, ProposalState>(
         listenWhen: (a, b) => a.loaded && b.pending.length > a.pending.length,
         listener: _tellAboutProposal,
-        child: _layout(context),
+        child: _layout(context, context.select((PaneBloc b) => b.state.shares)),
       );
 
-  Widget _layout(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final WindowSize size = WindowSize.of(constraints.maxWidth);
-      final compact = size == WindowSize.compact;
-      final expanded = size == WindowSize.expanded;
-      final int? taskId = _here.taskId;
-      final int? shown = _shownTask;
-      final content = KeyedSubtree(
-        key: _contentKey,
-        child: _ProjectGate(projectId: _here.projectId, child: widget.child),
-      );
-
-      final main = Column(
-        children: [
-          TopBar(
-            location: _here,
-            size: size,
-            sidebarOpen: expanded && _sidebarOpen,
-            onToggleSidebar: () => setState(() => _sidebarOpen = !_sidebarOpen),
-          ),
-          Expanded(
-            // The task lies over the page, which keeps its size. A click on
-            // another card opens that one; a click beside the cards closes.
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              excludeFromSemantics: true,
-              onTap: taskId == null ? null : context.closeTask,
-              child: content,
+  Widget _layout(BuildContext context, Map<String, double> shares) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final WindowSize size = WindowSize.of(constraints.maxWidth);
+          final compact = size == WindowSize.compact;
+          final expanded = size == WindowSize.expanded;
+          final bool wide = expanded && _sidebarOpen;
+          final double room = constraints.maxWidth;
+          final double sidebarWidth = wide
+              ? PaneSize.sidebar.width(
+                  shares[PaneSize.sidebar.key()],
+                  room: room,
+                  normal: ShellSidebar.normalWidth,
+                )
+              : ShellSidebar.railWidth;
+          final double normalPanel = math.min(600, room - 96);
+          final double panelWidth = PaneSize.taskPanel.width(
+            shares[PaneSize.taskPanel.key()],
+            room: room,
+            normal: normalPanel,
+          );
+          final int? taskId = _here.taskId;
+          final int? shown = _shownTask;
+          final content = KeyedSubtree(
+            key: _contentKey,
+            child: _ProjectGate(
+              projectId: _here.projectId,
+              child: widget.child,
             ),
-          ),
-        ],
-      );
+          );
 
-      return PopScope(
-        canPop: taskId == null,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(context.closeTask());
-        },
-        child: Scaffold(
-          body: SafeArea(
-            bottom: !compact,
-            child: Stack(
-              children: [
-                Row(
-                  children: [
-                    if (!compact)
-                      ShellSidebar(
-                        location: _here,
-                        wide: expanded && _sidebarOpen,
-                      ),
-                    Expanded(child: main),
-                  ],
+          final main = Column(
+            children: [
+              TopBar(location: _here, size: size, sidebarOpen: wide),
+              Expanded(
+                // The task lies over the page, which keeps its size. A click on
+                // another card opens that one; a click beside the cards closes.
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  excludeFromSemantics: true,
+                  onTap: taskId == null ? null : context.closeTask,
+                  child: content,
                 ),
-                if (shown != null)
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    right: 0,
-                    width: compact
-                        ? constraints.maxWidth
-                        : math.min(600, constraints.maxWidth - 96),
-                    child: SlideTransition(
-                      position: _offset,
-                      child: IgnorePointer(
-                        ignoring: taskId == null,
-                        child: Material(
-                          color: context.colors.surface,
-                          elevation: compact ? 0 : 16,
-                          shadowColor: Colors.black54,
-                          shape: compact
-                              ? null
-                              : Border(
-                                  left: BorderSide(
-                                    color: context.colors.border,
+              ),
+            ],
+          );
+
+          return PopScope(
+            canPop: taskId == null,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) unawaited(context.closeTask());
+            },
+            child: Scaffold(
+              body: SafeArea(
+                bottom: !compact,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        if (!compact)
+                          ShellSidebar(
+                            location: _here,
+                            wide: wide,
+                            width: sidebarWidth,
+                          ),
+                        Expanded(child: main),
+                      ],
+                    ),
+                    if (expanded)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: sidebarWidth - SidebarEdge.width / 2,
+                        width: SidebarEdge.width,
+                        child: SidebarEdge(
+                          open: wide,
+                          sidebarWidth: sidebarWidth,
+                          onToggle: () =>
+                              setState(() => _sidebarOpen = !_sidebarOpen),
+                          onResize: (asked) => _resizeSidebar(asked, room),
+                          onReset: () => _resetSize(PaneSize.sidebar),
+                        ),
+                      ),
+                    if (shown != null)
+                      Positioned(
+                        // Keeps unsaved text when the sidebar's edge comes or
+                        // goes.
+                        key: const ValueKey('task panel'),
+                        top: 0,
+                        bottom: 0,
+                        right: 0,
+                        width: compact ? room : panelWidth,
+                        child: SlideTransition(
+                          position: _offset,
+                          child: IgnorePointer(
+                            ignoring: taskId == null,
+                            child: Material(
+                              color: context.colors.surface,
+                              elevation: compact ? 0 : 16,
+                              shadowColor: Colors.black54,
+                              shape: compact
+                                  ? null
+                                  : Border(
+                                      left: BorderSide(
+                                        color: context.colors.border,
+                                      ),
+                                    ),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: TaskDetailScreen(
+                                      key: ValueKey(shown),
+                                      taskId: shown,
+                                    ),
                                   ),
-                                ),
-                          child: TaskDetailScreen(
-                            key: ValueKey(shown),
-                            taskId: shown,
+                                  if (!compact)
+                                    Positioned(
+                                      top: 0,
+                                      bottom: 0,
+                                      left: 0,
+                                      width: 8,
+                                      child: ResizeHandle(
+                                        leftEdge: true,
+                                        width: panelWidth,
+                                        onResize: (asked) => _resize(
+                                          PaneSize.taskPanel,
+                                          asked,
+                                          room: room,
+                                          normal: normalPanel,
+                                        ),
+                                        onReset: () =>
+                                            _resetSize(PaneSize.taskPanel),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
+              bottomNavigationBar: compact && taskId == null
+                  ? ShellBottomBar(location: _here)
+                  : null,
             ),
-          ),
-          bottomNavigationBar: compact && taskId == null
-              ? ShellBottomBar(location: _here)
-              : null,
-        ),
+          );
+        },
       );
-    },
-  );
 }
 
 /// Shows [child] only for a project that exists.

@@ -24,6 +24,7 @@ import 'package:task_manager/models/sprint/sprint.dart';
 import 'package:task_manager/models/task/task.dart';
 import 'package:task_manager/models/task_link/task_link.dart';
 import 'package:task_manager/screens/board/board_screen.dart';
+import 'package:task_manager/screens/board/widgets/board_column_view.dart';
 import 'package:task_manager/screens/board/widgets/ghost_card.dart';
 import 'package:task_manager/screens/board/widgets/task_card.dart';
 import 'package:task_manager/screens/home/home_screen.dart';
@@ -34,6 +35,8 @@ import 'package:task_manager/screens/task_detail/task_detail_screen.dart';
 import 'package:task_manager/services/router/router_path.dart';
 import 'package:task_manager/widgets/more_menu.dart';
 import 'package:task_manager/widgets/panel.dart';
+import 'package:task_manager/widgets/resize_handle.dart';
+import 'package:task_manager/widgets/section_page.dart';
 import 'package:task_manager/widgets/select_field.dart';
 
 import 'helpers/app_harness.dart';
@@ -414,7 +417,7 @@ void main() {
     expect(find.text('Create'), findsNothing);
     await h.key(LogicalKeyboardKey.keyC, character: 'c');
     expect(find.text('Create task'), findsNothing);
-    await h.tapTip('Toggle sidebar');
+    await h.tapTip('Collapse sidebar');
     expect(switcher, findsNothing);
     await h.tap(
       find.descendant(
@@ -428,6 +431,140 @@ void main() {
       await h.resize(size);
       expect(switcher, findsOneWidget);
     }
+  });
+
+  /// Drags with the mouse from [from] to [x], a little at a time.
+  Future<void> dragTo(Harness h, Offset from, double x) async {
+    final WidgetTester t = h.tester;
+    final TestGesture g = await t.startGesture(
+      from,
+      kind: PointerDeviceKind.mouse,
+    );
+    for (final double part in [0.1, 0.5, 1]) {
+      await g.moveTo(Offset(from.dx + (x - from.dx) * part, from.dy));
+      await t.pump();
+    }
+    await g.up();
+    await h.settle();
+    expectNoError(t, 'dragged from $from to $x');
+  }
+
+  testWidgets('sidebar: drag its edge to resize, collapse and open', (t) async {
+    final h = Harness(t);
+    await h.project();
+    await h.start();
+    double width() => t.getSize(find.byType(ShellSidebar)).width;
+    // Below the button.
+    Future<void> drag(double x) => dragTo(h, Offset(width(), 400), x);
+
+    expect(width(), ShellSidebar.normalWidth);
+    await drag(300);
+    expect(width(), moreOrLessEquals(300));
+    final Offset button = t.getCenter(find.byTooltip('Collapse sidebar'));
+    expect(button.dx, moreOrLessEquals(300));
+    expect(button.dy, 56);
+
+    // The width is remembered while collapsed.
+    await h.tapTip('Collapse sidebar');
+    expect(width(), ShellSidebar.railWidth);
+    await h.tapTip('Expand sidebar');
+    expect(width(), moreOrLessEquals(300));
+
+    await drag(900);
+    expect(width(), moreOrLessEquals(desktop.width * 0.35));
+    await drag(140);
+    expect(width(), moreOrLessEquals(desktop.width * 0.12));
+    await drag(80);
+    expect(width(), ShellSidebar.railWidth);
+    await drag(250);
+    expect(width(), moreOrLessEquals(250));
+
+    // It keeps its share of the window.
+    await h.resize(const Size(1200, 900));
+    expect(width(), moreOrLessEquals(250 / desktop.width * 1200));
+    // Small windows only have the rail.
+    await h.resize(tablet);
+    expect(width(), ShellSidebar.railWidth);
+    expect(find.byTooltip('Expand sidebar'), findsNothing);
+  });
+
+  testWidgets('board columns: drag, limits, kept, reset', (t) async {
+    final h = Harness(t);
+    final int p = await h.project();
+    for (var i = 1; i <= 30; i++) {
+      await h.task(p, 'Card $i');
+    }
+    await h.start();
+    Rect column(int i) => t.getRect(find.byType(BoardColumnView).at(i));
+    Future<void> drag(double by) {
+      final Rect r = column(0);
+      return dragTo(h, Offset(r.right + 6, 500), r.right + 6 + by);
+    }
+
+    final double room = t.getSize(find.byType(BoardScreen)).width;
+    final double normal = column(0).width;
+    await drag(80);
+    expect(column(0).width, moreOrLessEquals(normal + 80));
+    // The next one moves over and is as wide as before.
+    expect(column(1).width, moreOrLessEquals(normal));
+    expect(column(1).left, moreOrLessEquals(column(0).right + 12));
+    expect(column(1).top, column(0).top);
+    expect(column(1).bottom, column(0).bottom);
+
+    await h.tapText('Backlog');
+    await h.tapText('Board');
+    expect(column(0).width, moreOrLessEquals(normal + 80));
+
+    await drag(-600);
+    expect(column(0).width, moreOrLessEquals(max(room * 0.15, 200)));
+    await drag(1000);
+    expect(column(0).width, moreOrLessEquals(room * 0.8));
+
+    final edge = Offset(column(0).right + 6, 500);
+    await t.tapAt(edge);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tapAt(edge);
+    await h.settle();
+    expect(column(0).width, moreOrLessEquals(normal));
+  });
+
+  testWidgets('task panel and list of settings: drag to resize', (t) async {
+    final h = Harness(t);
+    final int p = await h.project();
+    await h.task(p, 'Main');
+    await h.start();
+    await h.tapText('Main');
+    Rect panel() => t.getRect(find.byType(TaskDetailScreen));
+    for (final (double to, double share) in [
+      (100, 0.85),
+      (1300, 0.30),
+      (720, 0.50),
+    ]) {
+      await dragTo(h, Offset(panel().left + 4, 500), to + 4);
+      expect(panel().width, moreOrLessEquals(desktop.width * share));
+      expect(panel().right, desktop.width);
+    }
+    // The smallest one, in the smallest window that has one.
+    await dragTo(h, Offset(panel().left + 4, 500), 1300);
+    await h.resize(const Size(600, 900));
+    expectNoError(t, 'small panel');
+    expect(panel().width, 360);
+
+    await h.resize(desktop);
+    await h.tapTip('Close task');
+    await h.tapText('Project settings');
+    final Finder page = find.byType(SectionPage);
+    double edge() => t
+        .getCenter(
+          find.descendant(of: page, matching: find.byType(ResizeHandle)),
+        )
+        .dx;
+    final Rect r = t.getRect(page);
+    expect(edge() - r.left, 220);
+    await dragTo(h, Offset(edge(), 500), 1400);
+    expect(edge() - r.left, moreOrLessEquals(r.width * 0.4));
+    await dragTo(h, Offset(edge(), 500), r.left);
+    expect(edge() - r.left, moreOrLessEquals(r.width * 0.15));
   });
 
   testWidgets('many projects: recent ones, all in order, search', (t) async {
@@ -980,7 +1117,7 @@ void main() {
 
     await check(find.byType(SelectField<TaskPriority>));
     await h.tapTip('Close task');
-    await h.tapTip('Toggle sidebar');
+    await h.tapTip('Collapse sidebar');
     await check(find.byType(ProjectSwitcher));
   });
 

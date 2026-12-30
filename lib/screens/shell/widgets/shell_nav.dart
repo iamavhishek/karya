@@ -88,9 +88,18 @@ Project? _navProject(BuildContext context, RouteLocation here) =>
 /// Side navigation: all projects with labels when [wide], otherwise an icon
 /// rail for the current project.
 class ShellSidebar extends StatelessWidget {
-  const ShellSidebar({super.key, required this.location, required this.wide});
+  const ShellSidebar({
+    super.key,
+    required this.location,
+    required this.wide,
+    required this.width,
+  });
   final RouteLocation location;
   final bool wide;
+  final double width;
+
+  static const double railWidth = 64;
+  static const double normalWidth = 232;
 
   /// More projects than this are not all listed.
   static const int _few = 8;
@@ -172,7 +181,7 @@ class ShellSidebar extends StatelessWidget {
     final int waiting = _waiting(context);
     Widget item(_Destination d) => _SidebarItem(destination: d, wide: wide);
     return Container(
-      width: wide ? 232 : 64,
+      width: width,
       decoration: BoxDecoration(
         color: context.colors.sunken,
         border: Border(right: BorderSide(color: context.colors.border)),

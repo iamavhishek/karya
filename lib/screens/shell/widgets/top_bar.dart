@@ -22,7 +22,6 @@ class TopBar extends StatelessWidget {
     required this.location,
     required this.size,
     required this.sidebarOpen,
-    required this.onToggleSidebar,
   });
 
   final RouteLocation location;
@@ -30,7 +29,6 @@ class TopBar extends StatelessWidget {
 
   /// Whether the sidebar lists the projects.
   final bool sidebarOpen;
-  final VoidCallback onToggleSidebar;
 
   @override
   Widget build(BuildContext context) {
@@ -55,12 +53,6 @@ class TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (size == WindowSize.expanded)
-            IconButton(
-              tooltip: 'Toggle sidebar',
-              icon: const Icon(Icons.menu),
-              onPressed: onToggleSidebar,
-            ),
           Expanded(
             child: Row(
               children: [

@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:task_manager/blocs/pane/pane_bloc.dart';
 import 'package:task_manager/services/router/router.dart';
+import 'package:task_manager/utils/pane_size.dart';
 import 'package:task_manager/utils/theme/app_colors.dart';
 import 'package:task_manager/utils/theme/app_theme.dart';
+import 'package:task_manager/widgets/resize_handle.dart';
 
 /// A page of [SectionPage].
 typedef SectionLink = ({
@@ -110,7 +114,12 @@ class SectionPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => _layout(
+    context.select((PaneBloc b) => b.state.shares[PaneSize.sectionList.key()]),
+  );
+
+  /// [share] is the part of the page the user gave to the list of sections.
+  Widget _layout(double? share) => LayoutBuilder(
     builder: (context, box) {
       final bool wide = box.maxWidth >= 860;
       final content = SingleChildScrollView(
@@ -126,20 +135,47 @@ class SectionPage extends StatelessWidget {
         ),
       );
       if (wide) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        const PaneSize pane = PaneSize.sectionList;
+        const normal = 220.0;
+        final double room = box.maxWidth;
+        final double width = pane.width(share, room: room, normal: normal);
+        return Stack(
           children: [
-            Container(
-              width: 220,
-              decoration: BoxDecoration(
-                border: Border(right: BorderSide(color: context.colors.border)),
-              ),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-                children: [for (final l in links) _link(context, l)],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: width,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      right: BorderSide(color: context.colors.border),
+                    ),
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+                    children: [for (final l in links) _link(context, l)],
+                  ),
+                ),
+                Expanded(child: content),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: width - 4,
+              width: 8,
+              child: ResizeHandle(
+                width: width,
+                onResize: (asked) => context.read<PaneBloc>().add(
+                  PanesResized({
+                    pane.key():
+                        pane.limit(asked, room: room, normal: normal) / room,
+                  }),
+                ),
+                onReset: () =>
+                    context.read<PaneBloc>().add(PanesReset({pane.key()})),
               ),
             ),
-            Expanded(child: content),
           ],
         );
       }

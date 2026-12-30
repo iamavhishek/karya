@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:task_manager/blocs/pane/pane_bloc.dart';
 import 'package:task_manager/blocs/project/project_bloc.dart';
 import 'package:task_manager/blocs/proposal/proposal_bloc.dart';
 import 'package:task_manager/blocs/sprint/sprint_bloc.dart';
@@ -16,11 +17,13 @@ import 'package:task_manager/services/router/router.dart';
 import 'package:task_manager/services/router/router_path.dart';
 import 'package:task_manager/utils/breakpoints.dart';
 import 'package:task_manager/utils/formats.dart';
+import 'package:task_manager/utils/pane_size.dart';
 import 'package:task_manager/utils/theme/app_colors.dart';
 import 'package:task_manager/utils/theme/app_theme.dart';
 import 'package:task_manager/widgets/drag_scroller.dart';
 import 'package:task_manager/widgets/filter_bar.dart';
 import 'package:task_manager/widgets/loading_view.dart';
+import 'package:task_manager/widgets/resize_handle.dart';
 
 /// Kanban board. With an active sprint it shows that sprint's tasks.
 class BoardScreen extends StatefulWidget {
@@ -104,6 +107,9 @@ class _BoardScreenState extends State<BoardScreen> {
       for (final p in proposals)
         for (final c in p.changes) ?c.taskId,
     };
+    final Map<String, double> shares = context.select(
+      (PaneBloc b) => b.state.shares,
+    );
     Widget column(BoardColumn c) => BoardColumnView(
       key: ValueKey(c.id),
       projectId: projectId,
@@ -171,7 +177,35 @@ class _BoardScreenState extends State<BoardScreen> {
                   box.maxWidth - 32 - addWidth - gap * columns.length;
               // Columns share the whole window; the limit only matters when
               // there are very few of them.
-              final double width = (free / columns.length).clamp(264.0, 640.0);
+              final double normal = (free / columns.length).clamp(264.0, 640.0);
+              const PaneSize pane = PaneSize.boardColumn;
+              final double room = box.maxWidth;
+              final widths = <int, double>{
+                for (final c in columns)
+                  c.id: pane.width(
+                    shares[pane.key(c.id)],
+                    room: room,
+                    normal: normal,
+                  ),
+              };
+              // The other columns keep the width they have now, so the edge
+              // stays under the pointer.
+              void resize(BoardColumn column, double asked) =>
+                  context.read<PaneBloc>().add(
+                    PanesResized({
+                      for (final MapEntry(key: id, value: width)
+                          in widths.entries)
+                        pane.key(id):
+                            (id == column.id
+                                ? pane.limit(asked, room: room, normal: normal)
+                                : width) /
+                            room,
+                    }),
+                  );
+              // Back to columns that share the window evenly.
+              void reset() => context.read<PaneBloc>().add(
+                PanesReset({for (final c in columns) pane.key(c.id)}),
+              );
               return Scrollbar(
                 controller: _horizontal,
                 child: ListView(
@@ -180,9 +214,18 @@ class _BoardScreenState extends State<BoardScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   children: [
                     for (final c in columns)
-                      Padding(
-                        padding: const EdgeInsets.only(right: gap),
-                        child: SizedBox(width: width, child: column(c)),
+                      Row(
+                        children: [
+                          SizedBox(width: widths[c.id], child: column(c)),
+                          SizedBox(
+                            width: gap,
+                            child: ResizeHandle(
+                              width: widths[c.id]!,
+                              onResize: (asked) => resize(c, asked),
+                              onReset: reset,
+                            ),
+                          ),
+                        ],
                       ),
                     SizedBox(
                       width: addWidth,
